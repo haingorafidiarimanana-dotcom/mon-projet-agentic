@@ -1,4 +1,9 @@
 import { NextResponse } from 'next/server';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+// Initialization du SDK Gemini
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
 
 // Fonction de retry gérant les erreurs temporaires (429, 500, 502, 503, 504)
 async function fetchWithRetry(fn: () => Promise<any>, retries = 3, delay = 2000) {
@@ -28,10 +33,14 @@ export async function POST(req: Request) {
   try {
     const { message } = await req.json();
 
-    // Envelopper l'appel modèle dans le retry
+    if (!message) {
+      return NextResponse.json({ error: 'Le message est requis.' }, { status: 400 });
+    }
+
+    // Exécution de l'appel Gemini sécurisé par le retry
     const response = await fetchWithRetry(async () => {
-      // Remplacez modelApiCall(message) par votre appel SDK réels / LLM local
-      return await modelApiCall(message);
+      const result = await model.generateContent(message);
+      return result.response.text();
     });
 
     return NextResponse.json({ result: response });
