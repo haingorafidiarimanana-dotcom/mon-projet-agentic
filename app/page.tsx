@@ -11,6 +11,7 @@ export default function Home() {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,18 +23,25 @@ export default function Home() {
     setLoading(true);
 
     try {
+      // Timeout étendu à 60s pour laisser le temps aux retries serveur
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 60000);
+
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: userMessage }),
+        signal: controller.signal,
       });
+      clearTimeout(timeoutId);
 
       const data = await res.json();
+      const reply = data.result || data.text || data.message || data.content || data.response || data.error;
 
-      if (data.text) {
-        setMessages((prev) => [...prev, { role: 'assistant', content: data.text }]);
+      if (reply) {
+        setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
       } else {
-        setMessages((prev) => [...prev, { role: 'assistant', content: 'Erreur: ' + (data.error || 'Réponse invalide') }]);
+        setMessages((prev) => [...prev, { role: 'assistant', content: 'Erreur: Réponse invalide' }]);
       }
     } catch (err) {
       setMessages((prev) => [...prev, { role: 'assistant', content: 'Erreur de connexion à l\'API.' }]);
@@ -55,14 +63,33 @@ export default function Home() {
             key={index}
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
-            <div
-              className={`max-w-[80%] rounded-lg p-3 whitespace-pre-wrap ${
-                msg.role === 'user'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-white dark:bg-zinc-800 border dark:border-zinc-700'
-              }`}
-            >
-              {msg.content}
+            <div className="relative max-w-[80%]">
+              <div
+                className={`rounded-lg p-3 whitespace-pre-wrap ${
+                  msg.role === 'user'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white dark:bg-zinc-800 border dark:border-zinc-700'
+                }`}
+              >
+                {msg.content}
+              </div>
+
+              {msg.role === 'assistant' && (
+                <button
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(msg.content);
+                      setCopiedIndex(index);
+                      setTimeout(() => setCopiedIndex((v) => (v === index ? null : v)), 2000);
+                    } catch (e) {
+                      // ignore clipboard errors silently
+                    }
+                  }}
+                  className="absolute top-0 right-0 mt-1 mr-1 text-xs bg-gray-100 dark:bg-zinc-700 text-gray-700 dark:text-gray-200 px-2 py-1 rounded hover:opacity-90"
+                >
+                  {copiedIndex === index ? 'Copié !' : 'Copier'}
+                </button>
+              )}
             </div>
           </div>
         ))}
