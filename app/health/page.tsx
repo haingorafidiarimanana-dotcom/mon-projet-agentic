@@ -8,7 +8,7 @@ type Health = {
   timestamp: number;
 };
 
-export default function HealthPage(): JSX.Element {
+export default function HealthPage(): React.JSX.Element {
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
 

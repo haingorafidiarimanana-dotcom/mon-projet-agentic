@@ -1,4 +1,3 @@
-import fetch, { Response } from 'node-fetch';
 import { setTimeout as wait } from 'timers/promises';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
@@ -15,12 +14,22 @@ async function postTask(payload: unknown): Promise<TaskResponse> {
     method: 'POST',
     body: JSON.stringify(payload),
     headers: { 'Content-Type': 'application/json' },
-  }) as Response;
+  });
+  
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+  }
+  
   return res.json() as Promise<TaskResponse>;
 }
 
 async function getTask(id: string): Promise<TaskResponse> {
-  const res = await fetch(`${BASE}/api/orchestrate?id=${encodeURIComponent(id)}`) as Response;
+  const res = await fetch(`${BASE}/api/orchestrate?id=${encodeURIComponent(id)}`);
+  
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+  }
+  
   return res.json() as Promise<TaskResponse>;
 }
 
