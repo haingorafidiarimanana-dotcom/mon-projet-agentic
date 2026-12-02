@@ -2,16 +2,16 @@ import { NextResponse } from 'next/server';
 import { Pool } from 'pg';
 
 const pool = new Pool({
-  host: 'Zenbook.local',
-  port: 5432,
-  user: 'tiana',
-  password: process.env.DB_PASSWORD || 'votremotdepasse',
-  database: 'voiceinsight',
+  host: process.env.DB_HOST || 'Zenbook.local',
+  port: parseInt(process.env.DB_PORT || '5432', 10),
+  user: process.env.DB_USER || 'tiana',
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME || 'voiceinsight',
   connectionTimeoutMillis: 5000,
 });
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': 'http://localhost:3001',
+  'Access-Control-Allow-Origin': process.env.CORS_ORIGIN || 'http://localhost:3001',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };

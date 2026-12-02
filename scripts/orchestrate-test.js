@@ -1,6 +1,6 @@
 const fetch = require('node-fetch');
 
-const API = 'http://localhost:3000/api/orchestrate';
+const API = process.env.API_URL || 'http://localhost:3000/api/orchestrate';
 
 async function createTask(uiLevel = 2) {
   const res = await fetch(API, {
