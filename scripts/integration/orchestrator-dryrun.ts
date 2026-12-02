@@ -1,32 +1,39 @@
-import fetch from 'node-fetch';
+import fetch, { Response } from 'node-fetch';
 import { setTimeout as wait } from 'timers/promises';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 
-async function postTask(payload: any) {
+interface TaskResponse {
+  taskId?: string;
+  action?: string;
+  status?: string;
+  result?: unknown;
+}
+
+async function postTask(payload: unknown): Promise<TaskResponse> {
   const res = await fetch(`${BASE}/api/orchestrate`, {
     method: 'POST',
     body: JSON.stringify(payload),
     headers: { 'Content-Type': 'application/json' },
-  });
-  return res.json();
+  }) as Response;
+  return res.json() as Promise<TaskResponse>;
 }
 
-async function getTask(id: string) {
-  const res = await fetch(`${BASE}/api/orchestrate?id=${encodeURIComponent(id)}`);
-  return res.json();
+async function getTask(id: string): Promise<TaskResponse> {
+  const res = await fetch(`${BASE}/api/orchestrate?id=${encodeURIComponent(id)}`) as Response;
+  return res.json() as Promise<TaskResponse>;
 }
 
-async function run() {
+async function run(): Promise<void> {
   console.log('Starting dry-run integration test...');
-  const tasks = [] as string[];
+  const tasks: string[] = [];
 
   for (let i = 0; i < 8; i++) {
     const ui = (i % 4) + 1;
     const payload = { uiLevel: ui, taskData: { note: `dry-run-${i}`, callUrl: i % 2 === 0 ? `${BASE}/api/health` : undefined } };
     const res = await postTask(payload);
     console.log('Posted', res.taskId, 'action', res.action);
-    tasks.push(res.taskId);
+    if (res.taskId) tasks.push(res.taskId);
     await wait(150);
   }
 
@@ -35,7 +42,7 @@ async function run() {
   while (Date.now() < deadline) {
     let completed = 0;
     for (const id of tasks) {
-      const t = await getTask(id);
+      const t: TaskResponse = await getTask(id);
       if (t?.status === 'COMPLETED' || t?.status === 'FAILED' || t?.status === 'HOLD') completed++;
     }
     console.log(`Completed ${completed}/${tasks.length}`);
@@ -45,7 +52,7 @@ async function run() {
 
   console.log('Dry-run finished. Fetching final states:');
   for (const id of tasks) {
-    const t = await getTask(id);
+    const t: TaskResponse = await getTask(id);
     console.log(id, t.status, t.result ? JSON.stringify(t.result).slice(0, 120) : '');
   }
 }
