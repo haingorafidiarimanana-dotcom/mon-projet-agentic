@@ -1,4 +1,4 @@
-const fetch = require('node-fetch');
+const fetch = (...args) => import('node-fetch').then(({default: f}) => f(...args));
 
 const API = process.env.API_URL || 'http://localhost:3000/api/orchestrate';
 
