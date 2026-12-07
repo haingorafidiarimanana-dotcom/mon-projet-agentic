@@ -14,7 +14,13 @@ pnpm dev
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+To use port 8080 locally, run `PORT=8080 npm run dev` (or
+`PORT=8080 npm run start` after `npm run build`), then open
+[http://localhost:8080](http://localhost:8080).
+
+The Causal Consulting banner, square logo and app icon in `public/` are
+derived from the supplied visual identity image. They are used respectively
+in the header, the empty conversation screen and the application metadata.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 

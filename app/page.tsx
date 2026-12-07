@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -51,12 +52,36 @@ export default function Home() {
   };
 
   return (
-    <main className="flex flex-col h-screen max-w-3xl mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-4 text-center">Google Agentic Chat</h1>
-      
-      <div className="flex-1 overflow-y-auto border rounded-lg p-4 space-y-4 bg-gray-50 dark:bg-zinc-900">
+    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col p-4">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white">
+        <div className="p-4">
+          <Image
+            src="/causal-consulting-logo-principal-banniere.png"
+            alt="Causal Consulting"
+            width={682}
+            height={176}
+            priority
+            className="h-auto w-56 max-w-full"
+          />
+        </div>
+        <h1 className="px-4 pb-4 text-xl font-semibold text-[#1E0A45] sm:pb-0">VoiceInsight</h1>
+      </header>
+
+      <div className="min-h-72 flex-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-4 space-y-4">
         {messages.length === 0 && (
-          <p className="text-center text-gray-500 mt-10">Pose une question pour démarrer la conversation.</p>
+          <div className="flex flex-col items-center text-center">
+            <div className="bg-white p-4">
+              <Image
+                src="/causal-consulting-logo-principal-carre.png"
+                alt="Logo Causal Consulting"
+                width={1024}
+                height={1024}
+                priority
+                className="h-auto w-44 max-w-full"
+              />
+            </div>
+            <p className="text-slate-600">Pose une question pour démarrer la conversation.</p>
+          </div>
         )}
         {messages.map((msg, index) => (
           <div
@@ -67,8 +92,8 @@ export default function Home() {
               <div
                 className={`rounded-lg p-3 whitespace-pre-wrap ${
                   msg.role === 'user'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white dark:bg-zinc-800 border dark:border-zinc-700'
+                    ? 'bg-[#1E0A45] text-white'
+                    : 'border border-slate-200 bg-[#F8FAFC]'
                 }`}
               >
                 {msg.content}
@@ -85,7 +110,7 @@ export default function Home() {
                       // ignore clipboard errors silently
                     }
                   }}
-                  className="absolute top-0 right-0 mt-1 mr-1 text-xs bg-gray-100 dark:bg-zinc-700 text-gray-700 dark:text-gray-200 px-2 py-1 rounded hover:opacity-90"
+                  className="absolute top-0 right-0 mt-1 mr-1 rounded bg-slate-200 px-2 py-1 text-xs text-[#0B2545] hover:opacity-90"
                 >
                   {copiedIndex === index ? 'Copié !' : 'Copier'}
                 </button>
@@ -95,7 +120,7 @@ export default function Home() {
         ))}
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-white dark:bg-zinc-800 border p-3 rounded-lg text-gray-500 animate-pulse">
+            <div className="animate-pulse rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-slate-600">
               L'agent réfléchit...
             </div>
           </div>
@@ -107,13 +132,14 @@ export default function Home() {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          aria-label="Message"
           placeholder="Écris ton message..."
-          className="flex-1 border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:border-zinc-700"
+          className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#63B8FF]"
         />
         <button
           type="submit"
           disabled={loading}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2 rounded-lg disabled:opacity-50"
+          className="rounded-lg bg-[#1E0A45] px-5 py-2 font-medium text-white hover:bg-[#0B2545] disabled:opacity-50"
         >
           Envoyer
         </button>
