@@ -16,8 +16,25 @@ export class ChatLLMError extends Error {
 }
 
 export async function generateChatResponse(prompt: string): Promise<{ text: string; provider: Provider }> {
-  const provider = process.env.LLM_PROVIDER?.trim() || 'ollama';
+  const production = process.env.NODE_ENV === 'production';
+  const ollamaEnabled = process.env.OLLAMA_ENABLED === 'true';
+  const hasGeminiKey = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const provider = production
+    ? (hasGeminiKey || !ollamaEnabled ? 'gemini' : 'ollama')
+    : (process.env.LLM_PROVIDER?.trim() || 'ollama');
 
+  try {
+    return await generateWithProvider(prompt, provider);
+  } catch (error) {
+    if (production && provider === 'gemini' && hasGeminiKey && ollamaEnabled) {
+      console.error('[Chat gemini] Échec du fournisseur ; bascule vers Ollama.', error);
+      return generateWithProvider(prompt, 'ollama');
+    }
+    throw error;
+  }
+}
+
+async function generateWithProvider(prompt: string, provider: string): Promise<{ text: string; provider: Provider }> {
   if (provider === 'ollama') {
     const baseUrl = process.env.OLLAMA_BASE_URL?.trim() || 'http://localhost:11434';
     const model = process.env.OLLAMA_MODEL?.trim() || 'qwen2.5:7b';

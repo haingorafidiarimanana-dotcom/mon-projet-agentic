@@ -149,6 +149,53 @@ test('Gemini access denial is returned as readable structured JSON', async () =>
   assert.match(body.error.message, /403/);
 });
 
+test('production prefers Gemini even when Ollama is configured', async () => {
+  process.env.NODE_ENV = 'production';
+  process.env.LLM_PROVIDER = 'ollama';
+  process.env.OLLAMA_ENABLED = 'false';
+  process.env.OLLAMA_BASE_URL = 'invalid';
+  process.env.GEMINI_MODEL = 'test-model';
+  global.fetch = async (url) => {
+    assert.match(url.toString(), /generativelanguage\.googleapis\.com/);
+    return Response.json({ candidates: [{ content: { parts: [{ text: 'Réponse Gemini' }] } }] });
+  };
+  assert.deepEqual(await generateChatResponse('Bonjour'), { text: 'Réponse Gemini', provider: 'gemini' });
+});
+
+test('production does not use Ollama without explicit opt-in', async () => {
+  process.env.NODE_ENV = 'production';
+  process.env.OLLAMA_ENABLED = 'false';
+  process.env.OLLAMA_BASE_URL = 'invalid';
+  process.env.GEMINI_MODEL = 'test-model';
+  global.fetch = async (url) => {
+    assert.match(url.toString(), /generativelanguage\.googleapis\.com/);
+    return Response.json({ error: { message: 'Unavailable' } }, { status: 500 });
+  };
+  await assert.rejects(generateChatResponse('Bonjour'), { code: 'GEMINI_API_ERROR' });
+
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.OLLAMA_ENABLED;
+  global.fetch = async () => { throw new Error('unexpected network request'); };
+  await assert.rejects(generateChatResponse('Bonjour'), { code: 'GEMINI_CONFIG_ERROR' });
+});
+
+test('production uses Ollama only when enabled if Gemini is unavailable', async () => {
+  process.env.NODE_ENV = 'production';
+  process.env.OLLAMA_ENABLED = 'true';
+  process.env.GEMINI_MODEL = 'test-model';
+  global.fetch = async (url) => {
+    if (url.toString().includes('generativelanguage.googleapis.com')) {
+      return Response.json({ error: { message: 'Unavailable' } }, { status: 500 });
+    }
+    assert.equal(url.toString(), 'http://localhost:11434/api/chat');
+    return Response.json({ message: { content: 'Réponse locale' } });
+  };
+  assert.deepEqual(await generateChatResponse('Bonjour'), { text: 'Réponse locale', provider: 'ollama' });
+
+  delete process.env.GEMINI_API_KEY;
+  assert.deepEqual(await generateChatResponse('Bonjour'), { text: 'Réponse locale', provider: 'ollama' });
+});
+
 test('an invalid provider is rejected without sending the message', async () => {
   process.env.LLM_PROVIDER = 'unknown';
   global.fetch = async () => { throw new Error('unexpected network request'); };

@@ -8,6 +8,7 @@
     "feuille1": "node ./scripts/execute-feuille1.js",
     "build": "next build",
     "start": "next start",
+    "test:smoke": "node ./scripts/smoke-test.mjs",
     "lint": "eslint"
   },
   "dependencies": {

@@ -14,9 +14,16 @@ pnpm dev
 bun dev
 ```
 
-To use port 8080 locally, run `PORT=8080 npm run dev` (or
-`PORT=8080 npm run start` after `npm run build`), then open
-[http://localhost:8080](http://localhost:8080).
+To use port 8080 locally, run `PORT=8080 npm run dev`, then open
+[http://localhost:8080](http://localhost:8080). For the production server,
+build and copy the static assets before starting standalone:
+
+```bash
+npm run build
+cp -r public .next/standalone/
+cp -r .next/static .next/standalone/.next/
+cd .next/standalone && PORT=8080 HOSTNAME=0.0.0.0 node server.js
+```
 
 The Causal Consulting banner, square logo and app icon in `public/` are
 derived from the supplied visual identity image. They are used respectively
@@ -24,8 +31,8 @@ in the header, the empty conversation screen and the application metadata.
 
 ## Fournisseur du chat
 
-Le chat utilise Ollama par défaut, y compris en production, sans bascule
-automatique vers un fournisseur distant. Dans `.env.local`, configurez par exemple :
+En développement, le chat utilise Ollama par défaut. Dans `.env.local`,
+configurez par exemple :
 
 ```dotenv
 LLM_PROVIDER=ollama
@@ -41,11 +48,41 @@ Une adresse réseau telle que `http://192.168.30.102:11434` peut aussi être
 utilisée : dans ce cas, les messages sont envoyés à cette machine, et non
 nécessairement à la machine locale. Vérifiez la sécurité du réseau.
 
-Pour utiliser Gemini à la place, définissez explicitement
+En développement, pour utiliser Gemini à la place, définissez explicitement
 `LLM_PROVIDER=gemini`, `GEMINI_API_KEY` et, facultativement, `GEMINI_MODEL`.
 Sans modèle indiqué, Gemini utilise la liste de modèles de secours existante.
 Redémarrez Next.js après modification des variables. Ce choix concerne le chat ;
 la validation facultative de `/api/orchestrate` conserve son comportement actuel.
+
+En production, Gemini est prioritaire lorsque `GEMINI_API_KEY` est renseignée,
+indépendamment de `LLM_PROVIDER`. Ollama n'est utilisé en secours (après un
+échec Gemini ou si la clé est absente) que si `OLLAMA_ENABLED=true`. Sinon,
+une clé absente ou un échec Gemini produit une erreur explicite. Une adresse
+Ollama invalide ou absente ne bloque pas le démarrage ; elle n'est vérifiée
+qu'en cas d'utilisation d'Ollama. Activer le secours autorise l'envoi du message
+au serveur Ollama configuré.
+
+## Google Cloud Run
+
+L'image multi-étape utilise le serveur Next.js standalone sur le port fourni
+par Cloud Run. Créez au préalable le secret Secret Manager `gemini-api-key`
+et autorisez le compte de service Cloud Run à accéder à sa version courante.
+Depuis la racine du projet, avec le projet Google Cloud sélectionné :
+
+```bash
+gcloud run deploy causal-consulting --source . --region europe-west1 \
+  --min-instances 0 --update-env-vars OLLAMA_ENABLED=false \
+  --set-secrets GEMINI_API_KEY=gemini-api-key:latest
+```
+
+Le déploiement depuis les sources nécessite Cloud Build et les autorisations
+correspondantes. Choisissez séparément l'accès authentifié ou public selon
+votre politique. Ne placez pas la clé dans l'image ou la ligne de commande.
+Après le déploiement, exécutez `BASE_URL=https://URL-DU-SERVICE npm run test:smoke`.
+Ce test envoie un message non sensible à `/api/chat`, effectue un appel réel au
+fournisseur configuré et échoue si celui-ci est indisponible ou refuse l'accès.
+Pour tester localement, démarrez d'abord le serveur sur le port 8080, puis
+exécutez `npm run test:smoke`.
 
 ### Doctrine causale et modèle Ollama
 
