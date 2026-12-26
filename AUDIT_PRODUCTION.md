@@ -32,8 +32,8 @@
 ```typescript
 // AVANT (risqué)
 const clusterNodes = [
-  { name: "Bigmacpro", host: "127.0.0.1", ip: "192.168.30.100", port: 3000 },
-  { name: "Macpro", host: "127.0.0.1", ip: "192.168.30.101", port: 3000 },
+  { name: "Bigmacpro", host: "192.168.30.100", ip: "192.168.30.100", port: 3000 },
+  { name: "Macpro", host: "192.168.30.101", ip: "192.168.30.101", port: 3000 },
   { name: "Megatrend", host: "192.168.30.102", ip: "192.168.30.102", port: 5432 },
   { name: "Zenbook", host: "192.168.30.103", ip: "192.168.30.103", port: 5432 },
 ];
@@ -50,7 +50,8 @@ const clusterNodes = clusterNodesEnv
 
 #### 2. **app/api/voice/upload/route.ts**
 **Problèmes identifiés:**
-- CORS Allow-Origin hardcoded à `http://localhost:3001`
+- CORS Allow-Origin hardcoded à `http://localhost
+:3001`
 - Base de données hardcodée : `Zenbook.local`, port `5432`, user `tiana`
 - Mot de passe par défaut non sécurisé : `'votremotdepasse'`
 
@@ -192,7 +193,7 @@ BASE_URL=https://app.example.com
 API_URL=https://app.example.com/api/orchestrate
 
 # 5. Configuration cluster (optionnel)
-CLUSTER_NODES=[{"name":"Node1","host":"192.168.1.10","ip":"192.168.1.10","port":3000}]
+CLUSTER_NODES=[{"name":"Node1","host":"192.168.30.102","ip":"192.168.30.100","port":3000}]
 ```
 
 ### Points d'attention supplémentaires :

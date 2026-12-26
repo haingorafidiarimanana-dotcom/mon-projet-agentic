@@ -1,58 +1,39 @@
 import { NextResponse } from 'next/server';
-import { generateContentWithFallback } from '../../lib/llm';
-
-async function fetchWithRetry(fn: () => Promise<any>, retries = 3, delay = 2000) {
-  try {
-    return await fn();
-  } catch (error: any) {
-    const status =
-      error?.status ||
-      error?.code ||
-      error?.response?.status ||
-      (typeof error?.message === 'string' && error.message.includes('503') ? 503 : null);
-
-    const isFetchFailed = typeof error?.message === 'string' && error.message.includes('fetch failed');
-    const isRetryable = [429, 500, 502, 503, 504].includes(Number(status)) || isFetchFailed;
-
-    if (retries > 0 && isRetryable) {
-      console.warn(`[VITY API ${status || (isFetchFailed ? 'NETWORK_RETRY' : 'RETRY')}] Retry dans ${delay}ms... (${retries} restants)`);
-      await new Promise((res) => setTimeout(res, delay));
-      return fetchWithRetry(fn, retries - 1, delay * 2);
-    }
-
-    console.error('[VITY API ERROR]', error);
-    throw error;
-  }
-}
+import { ChatLLMError, generateChatResponse } from '../../lib/chat-llm';
 
 export async function POST(req: Request) {
+  let body: unknown;
   try {
-    const body = await req.json();
-    const message = body.message || body.prompt || body.content || body.text;
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: { code: 'INVALID_REQUEST', message: 'Le corps JSON est invalide.' } }, { status: 400 });
+  }
 
-    if (!message || typeof message !== 'string' || message.trim() === '') {
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json({ error: { code: 'INVALID_REQUEST', message: 'Le champ message est vide ou invalide.' } }, { status: 400 });
+  }
+
+  const fields = body as Record<string, unknown>;
+  const message = fields.message || fields.prompt || fields.content || fields.text;
+  if (typeof message !== 'string' || !message.trim()) {
+    return NextResponse.json({ error: { code: 'INVALID_REQUEST', message: 'Le champ message est vide ou invalide.' } }, { status: 400 });
+  }
+
+  try {
+    const { text, provider } = await generateChatResponse(message.trim());
+    return NextResponse.json({ result: text, text, message: text, content: text, response: text, provider });
+  } catch (error) {
+    if (error instanceof ChatLLMError) {
+      console.error(`[Chat ${error.provider ?? 'configuration'}] ${error.code}: ${error.message}`);
       return NextResponse.json(
-        { error: 'Le champ message est vide ou invalide.' },
-        { status: 400 }
+        { error: { code: error.code, message: error.message, provider: error.provider } },
+        { status: error.status },
       );
     }
-
-    // Use fallback-capable LLM helper
-    const textResult = await generateContentWithFallback(message);
-
-    // Retourner plusieurs clés pour compatibilité front-end (évite 'Réponse invalide')
-    return NextResponse.json({
-      result: textResult,
-      text: textResult,
-      message: textResult,
-      content: textResult,
-      response: textResult,
-    });
-  } catch (error: any) {
-    const payload = {
-      error: error?.message || 'Erreur lors de la communication avec le modèle VITY.',
-      code: error?.code || error?.status || 500,
-    };
-    return NextResponse.json(payload, { status: Number(payload.code) || 500 });
+    console.error('[Chat] Erreur inattendue', error);
+    return NextResponse.json(
+      { error: { code: 'INTERNAL_ERROR', message: 'Erreur inattendue du serveur de chat.' } },
+      { status: 500 },
+    );
   }
 }

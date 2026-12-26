@@ -9,20 +9,20 @@ const FALLBACK_MODELS = [
   'gemini-3.6-flash'
 ];
 
-export async function generateContentWithFallback(prompt: string): Promise<string> {
-  let lastError: any = null;
+export async function generateContentWithFallback(prompt: string, preferredModel?: string): Promise<string> {
+  let lastError: unknown = null;
 
-  for (const modelName of FALLBACK_MODELS) {
+  for (const modelName of preferredModel ? [preferredModel] : FALLBACK_MODELS) {
     try {
       console.log(`[LLM Fallback] Essai avec ${modelName}...`);
       const model = genAI.getGenerativeModel({ model: modelName });
       const result = await model.generateContent(prompt);
       const text = await (result?.response?.text?.() ?? Promise.resolve(String(result)));
       if (text) return text;
-    } catch (error: any) {
+    } catch (error: unknown) {
       lastError = error;
-      const errMsg = error?.message || String(error);
-      const errStatus = error?.status;
+      const errMsg = error instanceof Error ? error.message : String(error);
+      const errStatus = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
 
       // On intercepte 429 (Quota), 503 (High demand) et 404 (Modèle non dispo/obsolète)
       const shouldSwitch =
@@ -45,5 +45,5 @@ export async function generateContentWithFallback(prompt: string): Promise<strin
     }
   }
 
-  throw new Error(`Tous les modèles de secours ont échoué. Dernière erreur : ${lastError?.message || lastError}`);
+  throw lastError ?? new Error('Tous les modèles de secours ont échoué.');
 }

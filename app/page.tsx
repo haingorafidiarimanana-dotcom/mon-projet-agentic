@@ -6,6 +6,7 @@ import Image from 'next/image';
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+  isError?: boolean;
 }
 
 export default function Home() {
@@ -23,30 +24,38 @@ export default function Home() {
     setMessages((prev) => [...prev, { role: 'user', content: userMessage }]);
     setLoading(true);
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 610000);
     try {
-      // Timeout étendu à 60s pour laisser le temps aux retries serveur
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 60000);
-
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: userMessage }),
         signal: controller.signal,
       });
-      clearTimeout(timeoutId);
-
       const data = await res.json();
-      const reply = data.result || data.text || data.message || data.content || data.response || data.error;
+      if (!res.ok) {
+        const detail = typeof data.error === 'object' && data.error !== null ? data.error : null;
+        const message = typeof detail?.message === 'string' ? detail.message : 'Erreur lors de la communication avec le modèle.';
+        const code = typeof detail?.code === 'string' ? ` (${detail.code})` : '';
+        setMessages((prev) => [...prev, { role: 'assistant', content: `${message}${code}`, isError: true }]);
+        return;
+      }
 
-      if (reply) {
+      const reply = data.result || data.text || data.message || data.content || data.response;
+
+      if (typeof reply === 'string' && reply.trim()) {
         setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
       } else {
-        setMessages((prev) => [...prev, { role: 'assistant', content: 'Erreur: Réponse invalide' }]);
+        setMessages((prev) => [...prev, { role: 'assistant', content: 'Erreur : réponse invalide.', isError: true }]);
       }
     } catch (err) {
-      setMessages((prev) => [...prev, { role: 'assistant', content: 'Erreur de connexion à l\'API.' }]);
+      const message = err instanceof Error && err.name === 'AbortError'
+        ? 'Le délai de réponse du serveur est dépassé.'
+        : 'Erreur de connexion à l\'API.';
+      setMessages((prev) => [...prev, { role: 'assistant', content: message, isError: true }]);
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   };
@@ -88,12 +97,15 @@ export default function Home() {
             key={index}
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
-            <div className="relative max-w-[80%]">
+            <div className="relative min-w-0 max-w-[80%]">
               <div
-                className={`rounded-lg p-3 whitespace-pre-wrap ${
+                role={msg.isError ? 'alert' : undefined}
+                className={`overflow-x-auto break-words rounded-lg p-3 whitespace-pre-wrap ${
                   msg.role === 'user'
                     ? 'bg-[#1E0A45] text-white'
-                    : 'border border-slate-200 bg-[#F8FAFC]'
+                    : msg.isError
+                      ? 'border border-red-200 bg-red-50 text-red-900'
+                      : 'border border-slate-200 bg-[#F8FAFC]'
                 }`}
               >
                 {msg.content}
@@ -106,7 +118,7 @@ export default function Home() {
                       await navigator.clipboard.writeText(msg.content);
                       setCopiedIndex(index);
                       setTimeout(() => setCopiedIndex((v) => (v === index ? null : v)), 2000);
-                    } catch (e) {
+                    } catch {
                       // ignore clipboard errors silently
                     }
                   }}
@@ -121,7 +133,7 @@ export default function Home() {
         {loading && (
           <div className="flex justify-start">
             <div className="animate-pulse rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-slate-600">
-              L'agent réfléchit...
+              L&apos;agent réfléchit...
             </div>
           </div>
         )}
