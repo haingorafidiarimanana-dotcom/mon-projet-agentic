@@ -1,5 +1,63 @@
 'use client';
 
+function renderInlineBold(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={i} className="font-semibold text-[#0B2545]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
+function renderMessageContent(content: string) {
+  const lines = content.split('\n');
+  return (
+    <div className="space-y-2 text-sm leading-relaxed">
+      {lines.map((rawLine, i) => {
+        const line = rawLine.trim();
+        if (!line) return <div key={i} className="h-1" />;
+        if (/^-{3,}$/.test(line)) {
+          return <hr key={i} className="my-2 border-slate-200" />;
+        }
+        if (line.startsWith('### ')) {
+          return (
+            <h4 key={i} className="pt-1 text-sm font-semibold text-[#1E0A45]">
+              {renderInlineBold(line.slice(4))}
+            </h4>
+          );
+        }
+        if (line.startsWith('## ')) {
+          return (
+            <h3 key={i} className="pt-1 text-base font-semibold text-[#1E0A45]">
+              {renderInlineBold(line.slice(3))}
+            </h3>
+          );
+        }
+        if (line.startsWith('# ')) {
+          return (
+            <h3 key={i} className="pt-1 text-base font-bold text-[#1E0A45]">
+              {renderInlineBold(line.slice(2))}
+            </h3>
+          );
+        }
+        if (/^[-*]\s+/.test(line)) {
+          return (
+            <div key={i} className="flex gap-2 pl-2">
+              <span className="text-[#1E0A45]">•</span>
+              <span className="flex-1">{renderInlineBold(line.replace(/^[-*]\s+/, ''))}</span>
+            </div>
+          );
+        }
+        return <p key={i}>{renderInlineBold(rawLine)}</p>;
+      })}
+    </div>
+  );
+}
 import { useState } from 'react';
 import Image from 'next/image';
 
@@ -61,7 +119,7 @@ export default function Home() {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col p-4">
+    <main className="mx-auto flex h-dvh max-w-3xl flex-col overflow-hidden p-4">
       <header className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white">
         <div className="p-4">
           <Image
@@ -76,7 +134,7 @@ export default function Home() {
         <h1 className="px-4 pb-4 text-xl font-semibold text-[#1E0A45] sm:pb-0">VoiceInsight</h1>
       </header>
 
-      <div className="min-h-72 flex-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-4 space-y-4">
+      <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-3 sm:p-4 space-y-4">
         {messages.length === 0 && (
           <div className="flex flex-col items-center text-center">
             <div className="bg-white p-4">
@@ -97,7 +155,7 @@ export default function Home() {
             key={index}
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
-            <div className="relative min-w-0 max-w-[80%]">
+            <div className="min-w-0 max-w-[80%]">
               <div
                 role={msg.isError ? 'alert' : undefined}
                 className={`overflow-x-auto break-words rounded-lg p-3 whitespace-pre-wrap ${
@@ -110,8 +168,8 @@ export default function Home() {
               >
                 {msg.content}
               </div>
-
-              {msg.role === 'assistant' && (
+                <div className="mt-1 flex justify-end">
+                  {msg.role === 'assistant' && (
                 <button
                   onClick={async () => {
                     try {
@@ -122,11 +180,14 @@ export default function Home() {
                       // ignore clipboard errors silently
                     }
                   }}
-                  className="absolute top-0 right-0 mt-1 mr-1 rounded bg-slate-200 px-2 py-1 text-xs text-[#0B2545] hover:opacity-90"
+                  className="rounded bg-slate-200 px-2 py-1 text-xs text-[#0B2545] hover:opacity-90"
                 >
                   {copiedIndex === index ? 'Copié !' : 'Copier'}
                 </button>
               )}
+                </div>
+
+              
             </div>
           </div>
         ))}
@@ -140,8 +201,7 @@ export default function Home() {
       </div>
 
       <form onSubmit={handleSubmit} className="mt-4 flex gap-2">
-        <input
-          type="text"
+        <label htmlFor="voiceinsight-chat-input" className="sr-only">Message</label><input id="voiceinsight-chat-input" name="message" type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           aria-label="Message"

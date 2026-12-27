@@ -2,7 +2,7 @@ import { GoogleGenerativeAIFetchError } from '@google/generative-ai';
 import { generateContentWithFallback } from './llm';
 import { buildCausalSystemPrompt } from '../../src/lib/causal-prompt';
 
-type Provider = 'ollama' | 'gemini';
+export type Provider = 'ollama' | 'gemini';
 
 export class ChatLLMError extends Error {
   constructor(
