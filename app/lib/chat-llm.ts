@@ -35,6 +35,8 @@ export async function generateChatResponse(prompt: string): Promise<{ text: stri
 }
 
 async function generateWithProvider(prompt: string, provider: string): Promise<{ text: string; provider: Provider }> {
+  const systemPrompt = await buildCausalSystemPrompt();
+
   if (provider === 'ollama') {
     const baseUrl = process.env.OLLAMA_BASE_URL?.trim() || 'http://localhost:11434';
     const model = process.env.OLLAMA_MODEL?.trim() || 'qwen2.5:7b';
@@ -52,15 +54,7 @@ async function generateWithProvider(prompt: string, provider: string): Promise<{
     url.hash = '';
     let response: Response;
 
-    let systemPrompt: string;
-    try {
-      systemPrompt = await buildCausalSystemPrompt();
-    } catch (error) {
-      console.error('[Chat ollama] Échec du chargement de la doctrine causale', error);
-      throw new ChatLLMError('Impossible de charger la doctrine causale.', 'CAUSAL_DOCTRINE_ERROR', 500, provider);
-    }
-
-    try {
+        try {
       response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -109,7 +103,7 @@ async function generateWithProvider(prompt: string, provider: string): Promise<{
       throw new ChatLLMError('GEMINI_API_KEY est absente.', 'GEMINI_CONFIG_ERROR', 500, provider);
     }
     try {
-      const text = await generateContentWithFallback(prompt, process.env.GEMINI_MODEL?.trim() || undefined);
+      const text = await generateContentWithFallback(prompt, process.env.GEMINI_MODEL?.trim() || undefined, systemPrompt);
       return { text, provider };
     } catch (error) {
       if (error instanceof GoogleGenerativeAIFetchError) {

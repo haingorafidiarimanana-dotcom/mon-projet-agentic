@@ -9,13 +9,20 @@ const FALLBACK_MODELS = [
   'gemini-3.6-flash'
 ];
 
-export async function generateContentWithFallback(prompt: string, preferredModel?: string): Promise<string> {
+export async function generateContentWithFallback(
+  prompt: string,
+  preferredModel?: string,
+  systemInstruction?: string,
+): Promise<string> {
   let lastError: unknown = null;
 
   for (const modelName of preferredModel ? [preferredModel] : FALLBACK_MODELS) {
     try {
       console.log(`[LLM Fallback] Essai avec ${modelName}...`);
-      const model = genAI.getGenerativeModel({ model: modelName });
+      const model = genAI.getGenerativeModel({
+        model: modelName,
+        ...(systemInstruction?.trim() ? { systemInstruction: systemInstruction.trim() } : {}),
+      });
       const result = await model.generateContent(prompt);
       const text = await (result?.response?.text?.() ?? Promise.resolve(String(result)));
       if (text) return text;
