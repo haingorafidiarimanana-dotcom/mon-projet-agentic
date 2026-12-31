@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChatTianaRecommendation",
+  "type": "object",
+  "required": ["pillar_code", "advice_text", "self_eval_score", "measurement_tool"],
+  "properties": {
+    "pillar_code": {
+      "type": "string",
+      "enum": [
+        "HIGH_STANDARDS",
+        "EMPLOYEE_SATISFACTION",
+        "QUALITY_CLIENT_RELATIONS",
+        "TRUST",
+        "TEAMWORK_SHARING",
+        "COMMUNICATION",
+        "COACHING_GROWTH",
+        "EMPOWERMENT",
+        "FINANCIAL_RESULTS"
+      ]
+    },
+    "advice_text": { "type": "string", "minLength": 1 },
+    "self_eval_score": { "type": "number", "minimum": 0, "maximum": 10 },
+    "environment": {
+      "type": "string",
+      "enum": ["dogfooding", "staging", "production"],
+      "default": "dogfooding"
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "organization_id": { "type": ["string", "null"] },
+        "company_name": { "type": ["string", "null"] },
+        "department": { "type": ["string", "null"] },
+        "service_unit": { "type": ["string", "null"] },
+        "user_role": { "type": ["string", "null"] },
+        "session_id": { "type": ["string", "null"] },
+        "user_id": { "type": ["string", "null"] },
+        "user_email": { "type": ["string", "null"] }
+      }
+    },
+    "measurement_tool": {
+      "type": "object",
+      "required": ["widget_type", "metric_label", "target_threshold"],
+      "properties": {
+        "widget_type": {
+          "type": "string",
+          "enum": [
+            "checklist_score",
+            "pulse_slider",
+            "ratio_tracker",
+            "osbd_thermostat",
+            "handoff_matrix",
+            "response_timer",
+            "growth_journal",
+            "autonomy_gauge",
+            "impact_dashboard"
+          ]
+        },
+        "metric_label": { "type": "string" },
+        "target_threshold": { "type": "number" }
+      }
+    }
+  }
+}
